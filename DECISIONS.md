@@ -824,3 +824,17 @@ filename couldn't say what was being asked. The added surface is small: read-onl
 URL Resend's authenticated API returns, with size caps. It widens what the unattended run
 can read, not what it can do.
 **Amends:** 2026-09-30 sweep scope.
+
+## 2026-12-21 — A phone-only contact form still has a Reply-To: the recipient's own inbox
+
+**Decision:** When a contact-form visitor leaves a phone number and no email, the form's
+mail sets `Reply-To` to `CONTACT_FORWARD_TO` (the recipient's own inbox). The subject is
+marked "(phone only: text or call)", and the body opens with "No email given. Replying to
+this email will not reach them. Text or call: <number>". When the visitor gave an email,
+nothing changes: the visitor is the `Reply-To`. The form keeps asking for "email or phone".
+**Why:** Both other options failed in production. Passing the phone number as `Reply-To`
+makes Resend reject the send (422), so the lead is lost. Leaving `Reply-To` off sends the
+recipient's Reply to the agency's forms sender, where the customer never sees it. The
+recipient's own inbox is the only target where a mistaken Reply does no harm, and the
+subject and first line tell them to text or call before they try.
+**Amends:** 2026-09-29 Resend contact delivery ("visitor as Reply-To").

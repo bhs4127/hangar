@@ -93,7 +93,8 @@ locally, so the Pages build image / NODE_VERSION never matters. Account: the one
 → the project → custom domains; still unlimited-bandwidth free tier).
 
 Contact-form delivery is **decided: Resend** (DECISIONS 2026-09-29), sending from the
-agency domain with the visitor as `Reply-To`. Per-spoke recipe:
+agency domain with the visitor as `Reply-To` (the client's own inbox when the visitor
+left only a phone number). Per-spoke recipe:
 [playbooks/change/wire-contact-delivery.md](../playbooks/change/wire-contact-delivery.md).
 Still unwired on every live spoke until that playbook runs for each.
 

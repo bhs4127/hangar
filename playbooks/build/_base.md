@@ -124,7 +124,8 @@ link is an acceptable floor.
 Primary CTA, email, optional booking link, social icons (only the ones they actually
 use).
 
-**The form** (baseline on every site): name, email or phone, message. Posts to a
+**The form** (baseline on every site): name, email or phone, message (a phone-only
+submission still delivers: see change/wire-contact-delivery.md § Phone-only). Posts to a
 Cloudflare Pages Function at `functions/api/contact.ts` — native to our hosting, free
 tier, no third-party branding. Fallback if Functions are unavailable for some reason:
 Formspree or Web3Forms. Spam defense: honeypot field + minimum-time-to-submit check; no
