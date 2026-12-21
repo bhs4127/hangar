@@ -24,6 +24,20 @@ visitor as `Reply-To`, not from the client's domain: the free tier allows 3 veri
 domains total, and sending as a domain you don't control invites DMARC failures. The
 client sees the visitor's name in the subject and hits Reply to answer them directly.
 
+**Phone-only visitors.** The baseline form asks for "email or phone", and a phone number
+can't be a `Reply-To`. Resend rejects it with 422, so passing it through loses the
+message. Leaving `Reply-To` off isn't safe either: the client's Reply then goes to the
+`forms@` From, lands in the agency's inbound, and the visitor never sees it. So when the
+visitor gave no email:
+
+- `Reply-To` = `CONTACT_FORWARD_TO` (the client's own inbox), so a mistaken Reply comes back
+  to them.
+- The subject ends "(phone only: text or call)".
+- The body's **first line** is "No email given. Replying to this email will not reach them.
+  Text or call: <number>". If the mail has an HTML part, make the number a `tel:` link.
+
+Never send a contact-form email without a `Reply-To`.
+
 ## Recipe
 
 1. **Branch** in the spoke: `change/<yyyymmdd>-contact-delivery`.
@@ -43,6 +57,12 @@ client sees the visitor's name in the subject and hits Reply to answer them dire
    honeypot and time-trap checks above it exactly as they are:
 
    ```ts
+   // Only a real address can be Reply-To. Phone-only → the client's own inbox (see above).
+   const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo);
+   const text = isEmail
+     ? `From: ${name} <${replyTo}>\n\n${message}`
+     : `No email given. Replying to this email will not reach them. Text or call: ${replyTo}\n\nFrom: ${name}\nContact: ${replyTo}\n\n${message}`;
+
    const sent = await fetch("https://api.resend.com/emails", {
      method: "POST",
      headers: {
@@ -52,9 +72,9 @@ client sees the visitor's name in the subject and hits Reply to answer them dire
      body: JSON.stringify({
        from: `<site name> forms <forms@${env.CONTACT_FROM_DOMAIN}>`,
        to: [env.CONTACT_FORWARD_TO],
-       reply_to: replyTo,
-       subject: `New message from ${name}`,
-       text: `From: ${name} <${replyTo}>\n\n${message}`,
+       reply_to: isEmail ? replyTo : env.CONTACT_FORWARD_TO,
+       subject: isEmail ? `New message from ${name}` : `New message from ${name} (phone only: text or call)`,
+       text,
      }),
    });
 
@@ -74,7 +94,10 @@ client sees the visitor's name in the subject and hits Reply to answer them dire
 1. `npm run build` in the spoke.
 2. Deploy the branch preview and **submit the form for real** — fill it slowly (the
    time-trap needs >3s). Confirm the mail arrives at the destination and that **Reply**
-   addresses the visitor, not the agency.
+   addresses the visitor, not the agency. Do it **twice**: once with an email, once with
+   only a phone number. The phone-only one must arrive (not 502) with `Reply-To` = the
+   client's inbox, the marked subject, and the notice as the first line. Label both as
+   tests: the preview delivers to the client's real inbox.
 3. Check the delivery in Resend (Emails → sent) and `npx wrangler pages deployment tail
    --project-name <slug>` for the function's logs.
 4. Negative test: a submission with the honeypot filled should redirect to `/thanks`

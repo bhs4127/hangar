@@ -99,6 +99,10 @@ without moving the watermark.
 
    Contact-form mail comes *from* the forms sender on the agency domain, with the
    visitor as `Reply-To`. The visitor is the person to reply to. The `From` isn't.
+   Phone-only submissions carry the client's own inbox as `Reply-To` instead. A
+   `Re: New …` reply from a **client** address landing on the forms sender means the
+   client tried to answer a customer by email and the customer never got it: hold it
+   and flag it to the owner (the customer needs a text or call).
 
 4. **Gate before reading intent.**
    - **Authentication:** `authentication` must show SPF or DKIM pass **and** DMARC not
